@@ -11,7 +11,7 @@ La partitura, la aguja del tocadiscos y el piano animado siguen el audio. Las pi
 ![Atril reproduciendo una sonata de Beethoven. Se ven el cuaderno de partituras, el tocadiscos y las manos sobre el piano virtual.](docs/atril-en-uso.jpg)
 
 [![Versión publicada](https://img.shields.io/github/v/release/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Versi%C3%B3n)](https://github.com/JamesKristofUbiarco/proyecto-midi/releases)
-[![Licencia sin declarar](https://img.shields.io/badge/Licencia-sin%20declarar-746658?style=flat-square)](#licencia)
+[![Licencia MIT](https://img.shields.io/github/license/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Licencia)](LICENSE)
 [![Estrellas en GitHub](https://img.shields.io/github/stars/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Estrellas&logo=github)](https://github.com/JamesKristofUbiarco/proyecto-midi/stargazers)
 [![Último commit](https://img.shields.io/github/last-commit/JamesKristofUbiarco/proyecto-midi/main?style=flat-square&label=%C3%9Altimo%20commit)](https://github.com/JamesKristofUbiarco/proyecto-midi/commits/main/)
 [![Commits del último mes](https://img.shields.io/github/commit-activity/m/JamesKristofUbiarco/proyecto-midi/main?style=flat-square&label=Commits%2Fmes)](https://github.com/JamesKristofUbiarco/proyecto-midi/activity)
@@ -83,4 +83,4 @@ Para experimentar con el generador en la web, busca `generar_midi` en [main.py](
 
 ## Licencia
 
-La licencia de Atril está pendiente de declaración. La colección MIDI tiene sus propios términos, disponibles en la [ficha de la colección](https://huggingface.co/datasets/ygonet/midi-classical-music).
+El código de Atril se distribuye bajo la [licencia MIT](LICENSE). La colección MIDI tiene sus propios términos, disponibles en la [ficha de la colección](https://huggingface.co/datasets/ygonet/midi-classical-music).
