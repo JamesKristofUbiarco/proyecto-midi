@@ -72,6 +72,11 @@ form label {display:block; margin:9px 0 3px}
 form :is(select,input) {display:block; width:100%; color:#432c1f; background:#fff6e3; border:1px solid #ad895e; border-radius:3px; padding:5px; accent-color:#885539}
 form button {margin-top:12px; width:100%; background:#70452f; color:#f9ecd3; border-color:#52301f}
 form button:hover {background:#83533a}
+#midi-externo button {margin-top:0}
+#midi-externo {margin-bottom:10px}
+#archivo-activo {margin:7px 0; overflow-wrap:anywhere; font-size:13px}
+#volver-biblioteca {background:transparent; color:#573622; border-color:#a9855e}
+#volver-biblioteca:hover {background:#fbefd6}
 button:disabled {opacity:.6; cursor:default}
 #aviso {min-height:14px; margin:10px 0 0; font:12px system-ui,sans-serif}
 @media (max-width:730px) {.cuerpo {grid-template-columns:minmax(0,1fr)}}
@@ -84,8 +89,16 @@ button:disabled {opacity:.6; cursor:default}
   <label for="origen">Fuente</label><select id="origen" name="fuente"></select>
   <fieldset id="biblioteca">
     <legend>Reproducción</legend>
-    <label for="artista">Artista</label><select id="artista"></select>
-    <label for="obra">Obra</label><select id="obra" name="obra"></select>
+    <div id="midi-externo" hidden>
+      <input id="archivo-midi" type="file" accept=".mid,.midi" hidden>
+      <button id="abrir-midi" type="button">Abrir MIDI…</button>
+      <p id="archivo-activo" hidden></p>
+      <button id="volver-biblioteca" type="button" hidden>Volver a la biblioteca</button>
+    </div>
+    <div id="seleccion-obra">
+      <label for="artista">Artista</label><select id="artista"></select>
+      <label for="obra">Obra</label><select id="obra" name="obra"></select>
+    </div>
     <label for="instrumento">Timbre</label><select id="instrumento" name="instrumento"></select>
     <label for="tono">Semitonos <output id="tono-valor">0</output></label>
     <input id="tono" type="range" name="tono" value="0" min="-12" max="12">
@@ -419,6 +432,33 @@ const origen = document.querySelector("#origen");
 const bibliotecaPanel = document.querySelector("#biblioteca");
 const composicionPanel = document.querySelector("#composicion");
 const color = document.querySelector("#color");
+const panelMidi = document.querySelector("#midi-externo");
+const archivoMidi = document.querySelector("#archivo-midi");
+const abrirMidi = document.querySelector("#abrir-midi");
+const volverBiblioteca = document.querySelector("#volver-biblioteca");
+const archivoActivo = document.querySelector("#archivo-activo");
+const seleccionObra = document.querySelector("#seleccion-obra");
+
+function actualizarEntradaMidi() {
+  panelMidi.hidden = !["Pista de piano", "MIDI original"].includes(origen.value);
+  const archivo = panelMidi.hidden ? undefined : archivoMidi.files[0];
+  seleccionObra.hidden = Boolean(archivo);
+  archivoActivo.hidden = volverBiblioteca.hidden = !archivo;
+  archivoActivo.textContent = archivo?.name ?? "";
+}
+
+abrirMidi.onclick = () => archivoMidi.click();
+archivoMidi.onchange = () => {
+  if (!archivoMidi.files.length) return;
+  document.querySelector("#inicio").value = 0;
+  actualizarEntradaMidi();
+  prepararAudio();
+};
+volverBiblioteca.onclick = () => {
+  archivoMidi.value = "";
+  actualizarEntradaMidi();
+  prepararAudio();
+};
 
 function actualizarGuardado() {
   const disponible = datos.fuente === origen.value && Boolean(datos.midi);
@@ -431,6 +471,7 @@ origen.onchange = () => {
   composicionPanel.hidden = composicionPanel.disabled = !desdeCero;
   document.querySelector("#titulo-panel").textContent = desdeCero ? "Composición" : "Biblioteca";
   preparar.textContent = desdeCero ? "Generar pieza" : "Preparar fragmento";
+  actualizarEntradaMidi();
   actualizarGuardado();
 };
 
@@ -443,14 +484,21 @@ document.querySelector("#velocidad").oninput = e => {
 
 async function prepararAudio(evento) {
   evento?.preventDefault();
-  preparar.disabled = true;
+  preparar.disabled = abrirMidi.disabled = volverBiblioteca.disabled = true;
   audio.pause();
   aviso.textContent = "Preparando audio…";
   try {
     const ajustes = new URLSearchParams(new FormData(formulario));
     ajustes.set("instrumento", (composicionPanel.disabled ? timbre : color).value);
-    const respuesta = await fetch("/fragmento?" + ajustes);
+    const archivo = panelMidi.hidden ? undefined : archivoMidi.files[0];
+    if (archivo) {
+      ajustes.delete("obra");
+      ajustes.set("nombre", archivo.name);
+    }
+    const solicitud = archivo ? {method: "POST", body: archivo} : undefined;
+    const respuesta = await fetch("/fragmento?" + ajustes, solicitud);
     const fragmento = await respuesta.json();
+    if (ajustes.get("fuente") !== origen.value) return;
     if (!respuesta.ok) throw new Error(fragmento.error);
     datos = fragmento;
     nombreMidi.value = datos.nombre_midi ?? "";
@@ -472,7 +520,7 @@ async function prepararAudio(evento) {
   } catch (error) {
     aviso.textContent = error.message;
   } finally {
-    preparar.disabled = false;
+    preparar.disabled = abrirMidi.disabled = volverBiblioteca.disabled = false;
   }
 }
 formulario.onsubmit = prepararAudio;
@@ -507,6 +555,7 @@ async function cargarBiblioteca() {
     }
     color.value = "0";
     timbre.disabled = color.disabled = sonidoBasico = !biblioteca.timbres_disponibles;
+    actualizarEntradaMidi();
     await prepararAudio();
   } catch (error) {
     aviso.textContent = error.message;

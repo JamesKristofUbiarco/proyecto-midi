@@ -32,9 +32,11 @@ TIMBRES = {
     12: "Marimba", 19: "Órgano", 24: "Guitarra clásica", 40: "Violín",
     42: "Violonchelo", 46: "Arpa", 48: "Cuerdas", 71: "Clarinete", 73: "Flauta",
 }
+PISTA_PIANO = "Pista de piano"
+MIDI_ORIGINAL = "MIDI original"
 DESDE_CERO = "Generar desde cero"
 CONTINUACION = "Continuación generada"
-FUENTES = ("Pista de piano", "MIDI original", CONTINUACION, DESDE_CERO)
+FUENTES = (PISTA_PIANO, MIDI_ORIGINAL, CONTINUACION, DESDE_CERO)
 
 config_remi = TokenizerConfig(
     pitch_range=(nota_minima, nota_maxima + 1),
@@ -65,6 +67,18 @@ class ModeloMIDI(nn.Module):
         estados, _ = self.lstm(self.embedding(ids))
         return self.salida(self.dropout(estados))
 
+def elegir_pista(score, solo_piano=True):
+    candidatas = []
+    for indice, pista in enumerate(score.tracks):
+        if pista.is_drum or not pista.notes or (solo_piano and pista.program != 0):
+            continue
+        alturas = pista.notes.numpy()["pitch"]
+        notas = int(((alturas >= nota_minima) & (alturas <= nota_maxima)).sum())
+        if notas:
+            candidatas.append((notas, indice))
+    return max(candidatas, key=lambda pista: pista[0])[1] if candidatas else None
+
+
 def cargar_biblioteca():
     rutas = sorted((CARPETA_MIDI / "data").glob("*.mid"))
     if len(rutas) != 4796:
@@ -82,15 +96,8 @@ def cargar_biblioteca():
             obra = Score(ruta)
         except (OSError, RuntimeError, ValueError):
             continue
-        candidatas = []
-        for indice, pista in enumerate(obra.tracks):
-            if not pista.is_drum and pista.program == 0 and pista.notes:
-                alturas = pista.notes.numpy()["pitch"]
-                notas = int(((alturas >= nota_minima) & (alturas <= nota_maxima)).sum())
-                if notas:
-                    candidatas.append((notas, indice))
-        if candidatas:
-            _, indice = max(candidatas, key=lambda pista: pista[0])
+        indice = elegir_pista(obra)
+        if indice is not None:
             biblioteca[ruta.stem] = (ruta, indice)
     if not biblioteca:
         raise RuntimeError("La colección no tiene obras de piano disponibles.")
@@ -201,8 +208,26 @@ def generar_midi(ids, semilla_muestreo=None, cantidad=224, temperatura=0.85):
         score.sort()
     return score
 
-def preparar_fragmento(obra, fuente, instrumento, tono, velocidad, inicio, cantidad=224, temperatura=0.85):
-    if fuente == DESDE_CERO:
+def preparar_fragmento(obra, fuente, instrumento, tono, velocidad, inicio, cantidad=224, temperatura=0.85,
+                       midi_externo=None):
+    if midi_externo is not None:
+        nombre, contenido = midi_externo
+        try:
+            score = Score.from_midi(contenido)
+        except (RuntimeError, ValueError) as error:
+            raise ValueError("No pude abrir el archivo. Elige un MIDI válido.") from error
+        titulo = Path(nombre).stem
+        if fuente == PISTA_PIANO:
+            indice = elegir_pista(score)
+            if indice is None:
+                indice = elegir_pista(score, solo_piano=False)
+            if indice is None:
+                raise ValueError("Este MIDI no tiene una pista melódica en el rango del piano.")
+            pista = score.tracks[indice]
+            pista.notes.filter(lambda nota: nota_minima <= nota.pitch <= nota_maxima)
+            pista.program = 0
+            score.tracks = [pista]
+    elif fuente == DESDE_CERO:
         score = generar_midi([id_inicio], cantidad=cantidad, temperatura=temperatura)
         inicio = 0
         titulo = "Pieza generada"
@@ -210,7 +235,7 @@ def preparar_fragmento(obra, fuente, instrumento, tono, velocidad, inicio, canti
         ruta, indice = biblioteca[obra]
         score = Score(ruta)
         titulo = obra.split("-", 1)[-1].replace("_", " ").capitalize()
-        if fuente != "MIDI original":
+        if fuente != MIDI_ORIGINAL:
             pista = score.tracks[indice]
             pista.notes.filter(lambda nota: nota_minima <= nota.pitch <= nota_maxima)
             score.tracks = [pista]
@@ -308,28 +333,63 @@ class AtrilHTTP(BaseHTTPRequestHandler):
             self.json({"obras": list(biblioteca), "timbres": list(TIMBRES.items()),
                        "timbres_disponibles": hay_fluidsynth, "fuentes": FUENTES})
         elif url.path == "/fragmento":
-            campos = {campo: valores[0] for campo, valores in parse_qs(url.query).items()}
-            try:
-                obra, fuente = campos.get("obra"), campos["fuente"]
-                instrumento, tono = int(campos["instrumento"]), int(campos.get("tono", 0))
-                velocidad, inicio = float(campos["velocidad"]), float(campos.get("inicio", 0))
-                if fuente not in FUENTES or instrumento not in TIMBRES or (fuente != DESDE_CERO and obra not in biblioteca):
-                    raise ValueError("Selecciona una obra, fuente y timbre de la biblioteca.")
-                if not (-12 <= tono <= 12 and 0.6 <= velocidad <= 1.4 and 0 <= inicio <= 6000):
-                    raise ValueError("Los ajustes están fuera del rango permitido.")
-                cantidad, temperatura = 224, 0.85
-                if fuente == DESDE_CERO:
-                    cantidad = int(campos.get("cantidad", cantidad))
-                    temperatura = float(campos.get("temperatura", temperatura))
-                    if cantidad not in {128, 224, 320} or not 0.55 <= temperatura <= 1.2:
-                        raise ValueError("La extensión o la variedad está fuera del rango permitido.")
-                self.json(preparar_fragmento(
-                    obra, fuente, instrumento, tono, velocidad, inicio, cantidad, temperatura
-                ))
-            except (KeyError, ValueError, RuntimeError, OSError, EOFError, IndexError) as error:
-                self.json({"error": str(error)}, 400)
+            self.responder_fragmento(url.query)
         else:
             self.json({"error": "Página no encontrada."}, 404)
+
+    def do_POST(self):
+        url = urlsplit(self.path)
+        if url.path != "/fragmento":
+            self.json({"error": "Página no encontrada."}, 404)
+            return
+
+        try:
+            tamano = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            tamano = 0
+        if not 0 < tamano <= 4 * 1024 * 1024:
+            self.json({"error": "Elige un archivo MIDI de hasta 4 MB."}, 400)
+            return
+
+        contenido = self.rfile.read(tamano)
+        if len(contenido) != tamano or not contenido.startswith(b"MThd"):
+            self.json({"error": "No pude abrir el archivo. Elige un MIDI válido."}, 400)
+            return
+        self.responder_fragmento(url.query, contenido)
+
+    def responder_fragmento(self, consulta, contenido=None):
+        campos = {campo: valores[0] for campo, valores in parse_qs(consulta).items()}
+        try:
+            obra, fuente = campos.get("obra"), campos["fuente"]
+            instrumento, tono = int(campos["instrumento"]), int(campos.get("tono", 0))
+            velocidad, inicio = float(campos["velocidad"]), float(campos.get("inicio", 0))
+            if fuente not in FUENTES or instrumento not in TIMBRES:
+                raise ValueError("Selecciona una fuente y un timbre válidos.")
+            if not (-12 <= tono <= 12 and 0.6 <= velocidad <= 1.4 and 0 <= inicio <= 6000):
+                raise ValueError("Los ajustes están fuera del rango permitido.")
+
+            midi_externo = None
+            if contenido is not None:
+                if fuente not in (PISTA_PIANO, MIDI_ORIGINAL):
+                    raise ValueError("Abre archivos MIDI en Pista de piano o MIDI original.")
+                nombre = Path(campos.get("nombre", "Archivo.mid").replace("\\", "/")).name
+                if Path(nombre).suffix.lower() not in {".mid", ".midi"}:
+                    raise ValueError("Elige un archivo con extensión .mid o .midi.")
+                midi_externo = (nombre, contenido)
+            elif fuente != DESDE_CERO and obra not in biblioteca:
+                raise ValueError("Selecciona una obra de la biblioteca.")
+
+            cantidad, temperatura = 224, 0.85
+            if fuente == DESDE_CERO:
+                cantidad = int(campos.get("cantidad", cantidad))
+                temperatura = float(campos.get("temperatura", temperatura))
+                if cantidad not in {128, 224, 320} or not 0.55 <= temperatura <= 1.2:
+                    raise ValueError("La extensión o la variedad está fuera del rango permitido.")
+            self.json(preparar_fragmento(
+                obra, fuente, instrumento, tono, velocidad, inicio, cantidad, temperatura, midi_externo
+            ))
+        except (KeyError, ValueError, RuntimeError, OSError, EOFError, IndexError) as error:
+            self.json({"error": str(error)}, 400)
 
 
 def main():
