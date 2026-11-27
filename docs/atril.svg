@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="144" viewBox="0 0 560 144" role="img" aria-labelledby="titulo">
+  <title id="titulo">Atril</title>
+  <defs>
+    <linearGradient id="madera" x2="1" y2="1">
+      <stop stop-color="#745034"/>
+      <stop offset="1" stop-color="#352017"/>
+    </linearGradient>
+    <linearGradient id="papel" x2="0" y2="1">
+      <stop stop-color="#fff0d1"/>
+      <stop offset="1" stop-color="#e2bf8c"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="558" height="142" rx="14" fill="url(#madera)" stroke="#a8794f" stroke-width="2"/>
+  <rect x="10" y="10" width="540" height="124" rx="8" fill="none" stroke="#b08c64" stroke-opacity=".58"/>
+  <g stroke="#e1b68c" opacity=".13" fill="none">
+    <path d="M12 32c120 4 267-18 536-9M12 46c148 8 335-19 536-10M12 107c175-5 364-19 536-13M12 120c187-5 342-17 536-12"/>
+  </g>
+  <g transform="translate(32 22)">
+    <circle cx="54" cy="49" r="44" fill="#211a1a" stroke="#ba9269"/>
+    <g stroke="#674a3e" fill="none">
+      <circle cx="54" cy="49" r="38"/><circle cx="54" cy="49" r="34"/><circle cx="54" cy="49" r="30"/><circle cx="54" cy="49" r="26"/>
+    </g>
+    <circle cx="54" cy="49" r="13" fill="#9f583b" stroke="#e7b980"/>
+    <circle cx="54" cy="49" r="2" fill="#f7dcb3"/>
+    <path d="M17 62q20-9 37 4 17-13 37-4v31q-20-6-37 5-17-11-37-5Z" fill="url(#papel)" stroke="#ad794b" stroke-width="1.6"/>
+    <path d="M54 67v29M24 71q13-4 24 2m-24 5q13-4 24 2m-24 5q13-4 24 2m12-14q11-6 24-2m-24 9q11-6 24-2m-24 9q11-6 24-2" fill="none" stroke="#78573f" stroke-width="1"/>
+  </g>
+  <text x="153" y="88" fill="#f9e8c7" font-family="Georgia, 'Times New Roman', serif" font-size="66">Atril</text>
+  <path d="M155 105h365" stroke="#ad835c" stroke-width="1"/>
+</svg>

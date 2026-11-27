@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atril · reproductor</title>
+<style>
+:root {color-scheme: dark; --ink:#422b20; --cream:#f4e7ca; --gold:#d9ad6d}
+* {box-sizing:border-box}
+body {margin:0; color:#f5e7ca; font:14px Georgia,serif}
+button,input {font:inherit}
+.studio {
+  padding:17px 22px 18px; border-radius:8px; border:1px solid #936245;
+  background:radial-gradient(ellipse at 30% 0%,#70482f 0%,transparent 75%),
+    repeating-linear-gradient(177deg,#edc09510 0 1px,transparent 3px 9px,#170c052a 10px 12px,transparent 14px 24px),#392319;
+  box-shadow:inset 0 0 20px #1e100d85;
+}
+.encabezado {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; min-height:105px}
+.tipo {font:10px system-ui,sans-serif; text-transform:uppercase; letter-spacing:.22em; color:#e6bc86}
+h1 {display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin:5px 0 5px; font-weight:400; font-size:clamp(21px,4vw,39px); line-height:1.05; text-wrap:balance}
+.subtitulo {color:#e7caab; margin:0; font:12px system-ui,sans-serif}
+.plato {position:relative; width:150px; height:93px; border:1px solid #a67957; border-radius:7px;
+ background:linear-gradient(150deg,#9c6f4c,#603b28); box-shadow:0 5px 10px #20110ca0,inset 0 0 0 3px #55332280}
+.disco {position:absolute; top:5px; left:16px; width:80px; aspect-ratio:1; border-radius:50%;
+ background:conic-gradient(#19121140,#fff4d332 45deg,#19121170 80deg,#18111220 185deg,#fff4d328 220deg,#19121150 280deg),
+ repeating-radial-gradient(#1c1616 0 1px,#382b28 2px 3px); box-shadow:0 3px 7px #23120fad}
+.disco::before {content:""; position:absolute; inset:34%; border-radius:50%; border:1px solid #d5a664;
+ background:radial-gradient(circle,#382019 0 8%,#d7af73 9% 12%,#984f33 13% 61%,#d7af73 63% 65%,#a15939 67%)}
+.disco::after {content:""; width:3px; height:5px; background:#b58b63; position:absolute; top:37%; left:49%}
+.brazo {position:absolute; left:111px; top:16px; width:67px; height:4px; transform-origin:3px 50%;
+ transform:rotate(120deg); border-radius:4px; background:linear-gradient(#ffe2a3,#a16536); transition:transform .13s ease-out}
+@media (prefers-reduced-motion: reduce) {.brazo {transition:none}}
+.brazo::before {content:""; position:absolute; top:-5px; left:-4px; width:14px; height:14px; border-radius:50%; background:radial-gradient(#f6d7a0,#835732)}
+.brazo::after {content:""; position:absolute; right:-1px; top:-2px; width:9px; height:8px; border-radius:2px; background:#38231d}
+.libro {margin-top:11px; position:relative; overflow:hidden; border-radius:5px; border:5px solid #695044;
+ box-shadow:0 4px 0 #21110d,0 7px 15px #21110d80,inset 0 0 8px #482c20; background:#dfc490}
+canvas {display:block; width:100%; height:208px}
+.transporte {display:flex; gap:12px; align-items:center; margin-top:16px; min-height:43px}
+button {cursor:pointer; border:1px solid #d6ad7d; border-radius:4px; color:#29170f; background:#edcc9e; padding:8px 12px; min-height:35px}
+button:hover {background:#ffe6bd}
+button:focus-visible,input:focus-visible {outline:2px solid #f4ca82; outline-offset:4px}
+#buscar {min-width:42px; flex:1; accent-color:#e0b77d; cursor:pointer}
+#tiempo {font:11px system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap}
+@media (max-width:420px) {
+  .studio {padding:12px} .plato {scale:.8; transform-origin:right center; margin-left:-30px}
+  .encabezado {min-height:83px} .transporte {gap:7px} button {padding:7px}
+}
+
+body {background:#e6d4b7; padding:clamp(12px,4vw,42px)}
+.atril {max-width:1180px; margin:auto; padding:16px; border:1px solid #916044; border-radius:12px; background:
+repeating-linear-gradient(176deg,#fff0c510 0 1px,transparent 3px 13px,#2b160a18 15px 17px,transparent 18px 29px),
+linear-gradient(150deg,#724b34,#45291d); box-shadow:0 14px 40px #3d211e35}
+.marca {margin:0 4px 12px; font-size:38px; font-weight:400}
+.cuerpo {display:grid; grid-template-columns:minmax(220px,1fr) minmax(0,3fr); gap:12px}
+form {padding:15px; background:linear-gradient(135deg,#f8ebd0,#e5c795); color:#432c1f; border-radius:7px}
+form h2 {margin:0 0 12px; font-size:25px; font-weight:400}
+form fieldset {margin:14px 0 0; padding:11px 0 0; border:0; border-top:1px solid #b9966a; min-width:0}
+form legend {padding-right:7px; color:#63472d; font:11px system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase}
+form [hidden] {display:none!important}
+form:has(#composicion:not([hidden])) {background:linear-gradient(155deg,#f9ebca,#d9b67f)}
+form.guardar {display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin-top:10px;
+ padding:10px; background:#f1ddbb; border:1px solid #b48a5e; border-radius:5px}
+form.guardar[hidden] {display:none}
+.guardar-campo {flex:1 1 180px}
+form.guardar label {margin:0 0 4px}
+form.guardar button {width:auto; margin:0}
+.piano {margin-top:14px; border:1px solid #8b644c; overflow:hidden; border-radius:7px; background:#201712;
+ box-shadow:0 5px 12px #20100c75}
+.piano h2 {margin:0; padding:9px 12px; background:linear-gradient(100deg,#513322,#342118); color:#ead4b3;
+ font:400 15px Georgia,serif}
+#piano {height:clamp(265px,34vw,365px)}
+@media(max-width:480px) {#piano {height:265px}}
+form label {display:block; margin:9px 0 3px}
+form :is(select,input) {display:block; width:100%; color:#432c1f; background:#fff6e3; border:1px solid #ad895e; border-radius:3px; padding:5px; accent-color:#885539}
+form button {margin-top:12px; width:100%; background:#70452f; color:#f9ecd3; border-color:#52301f}
+form button:hover {background:#83533a}
+button:disabled {opacity:.6; cursor:default}
+#aviso {min-height:14px; margin:10px 0 0; font:12px system-ui,sans-serif}
+@media (max-width:730px) {.cuerpo {grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="atril">
+<h1 class="marca">Atril</h1>
+<div class="cuerpo">
+<form id="controles">
+  <h2 id="titulo-panel">Biblioteca</h2>
+  <label for="origen">Fuente</label><select id="origen" name="fuente"></select>
+  <fieldset id="biblioteca">
+    <legend>Reproducción</legend>
+    <label for="artista">Artista</label><select id="artista"></select>
+    <label for="obra">Obra</label><select id="obra" name="obra"></select>
+    <label for="instrumento">Timbre</label><select id="instrumento" name="instrumento"></select>
+    <label for="tono">Semitonos <output id="tono-valor">0</output></label>
+    <input id="tono" type="range" name="tono" value="0" min="-12" max="12">
+    <label for="velocidad">Velocidad <output id="velocidad-valor">1.00×</output></label>
+    <input id="velocidad" type="range" name="velocidad" value="1" min=".6" max="1.4" step=".05">
+    <label for="inicio">Desde (s)</label><input id="inicio" name="inicio" type="number" value="0" min="0" max="6000" step="any" required>
+  </fieldset>
+  <fieldset id="composicion" hidden disabled>
+    <legend>Nueva pieza</legend>
+    <label for="extension">Extensión</label>
+    <select id="extension" name="cantidad"><option value="128">Breve</option><option value="224" selected>Media</option><option value="320">Extendida</option></select>
+    <label for="variedad">Variedad melódica</label>
+    <select id="variedad" name="temperatura"><option value=".55">Contenida</option><option value=".85" selected>Equilibrada</option><option value="1.2">Exploratoria</option></select>
+    <label for="color">Timbre de la pieza</label><select id="color" name="instrumento"></select>
+    <label for="pulso">Pulso</label>
+    <select id="pulso" name="velocidad"><option value=".8">Reposado</option><option value="1" selected>Original</option><option value="1.2">Ágil</option></select>
+  </fieldset>
+  <button id="preparar" type="submit" disabled>Preparar fragmento</button>
+  <p id="aviso" role="status"></p>
+</form>
+<main class="studio">
+  <div class="encabezado">
+    <div><div class="tipo" id="fuente"></div><h1 id="titulo"></h1><p class="subtitulo" id="ajustes"></p></div>
+    <div class="plato" aria-hidden="true"><div class="disco" id="disco"></div><div class="brazo" id="brazo"></div></div>
+  </div>
+  <div class="libro"><canvas id="libro" aria-label="Notas del fragmento en dos pentagramas con avance sincronizado"></canvas></div>
+  <div class="transporte">
+    <button id="play" type="button" disabled>▶ Reproducir</button>
+    <input id="buscar" type="range" min="0" value="0" step=".01" aria-label="Posición en el fragmento">
+    <output id="tiempo"></output>
+  </div>
+  <form id="guardar" class="guardar" hidden>
+    <div class="guardar-campo">
+      <label for="nombre-midi">Nombre de la canción</label>
+      <input id="nombre-midi" type="text" maxlength="100" autocomplete="off" required disabled>
+    </div>
+    <button id="descargar-midi" type="submit" disabled>Guardar MIDI</button>
+  </form>
+  <section class="piano" aria-labelledby="titulo-piano">
+    <h2 id="titulo-piano">Piano visual</h2>
+    <canvas id="piano" aria-label="Teclado con notas descendentes y manos que siguen la reproducción"></canvas>
+  </section>
+  <audio id="audio" preload="auto"></audio>
+</main></div></div>
+<script>
+let datos = {notas: [], duracion: 0};
+const audio = document.querySelector("#audio");
+const boton = document.querySelector("#play");
+const buscar = document.querySelector("#buscar");
+const canvas = document.querySelector("#libro");
+const ctx = canvas.getContext("2d");
+const disco = document.querySelector("#disco");
+const brazo = document.querySelector("#brazo");
+const tiempo = document.querySelector("#tiempo");
+
+const segundosPagina = 4;
+const sostenidos = [1,3,6,8,10];
+const grados = [0,0,1,1,2,3,3,4,4,5,5,6];
+
+function reloj(s) {
+  return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2,"0");
+}
+boton.onclick = async () => {
+  if (!audio.paused) {
+    audio.pause();
+    return;
+  }
+  if (audio.ended) audio.currentTime = 0;
+  try { await audio.play(); }
+  catch (error) { tiempo.textContent = "Audio no disponible"; }
+};
+buscar.oninput = () => { audio.currentTime = Number(buscar.value); };
+audio.onplay = () => { boton.textContent = "Ⅱ Pausar"; };
+audio.onpause = audio.onended = () => { boton.textContent = "▶ Reproducir"; };
+audio.onerror = () => { tiempo.textContent = "Audio no disponible"; };
+
+function linea(x1,y1,x2,y2,color) {
+  ctx.strokeStyle = color;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+}
+function dibujarPagina(x, ancho, alto, pagina, t) {
+  const inicio = pagina * segundosPagina;
+  const fin = inicio + segundosPagina;
+  const margen = ancho < 200 ? 29 : 44;
+  const escala = (ancho - margen - 13) / segundosPagina;
+  const mini = ancho < 200;
+  const tinta = "#4c3529";
+  const pautas = [81, 157];
+  const papel = ctx.createLinearGradient(x,0,x+ancho,0);
+  papel.addColorStop(0,pagina % 2 ? "#d9bd88" : "#e9d2a6");
+  papel.addColorStop(.19,"#f6e7c7");
+  papel.addColorStop(.83,"#f6e7c7");
+  papel.addColorStop(1,pagina % 2 ? "#e1c495" : "#d8b47f");
+  ctx.fillStyle = papel; ctx.fillRect(x,0,ancho,alto);
+  ctx.strokeStyle = "#b99866"; ctx.strokeRect(x+6,6,ancho-12,alto-12);
+  ctx.font = "11px Georgia"; ctx.fillStyle = tinta; ctx.textBaseline = "middle";
+  ctx.fillText("Página " + (pagina + 1), x+13,23);
+  ctx.textAlign = "right"; ctx.fillText(reloj(inicio),x+ancho-13,23); ctx.textAlign = "left";
+  for (const [i,base] of pautas.entries()) {
+    for (let j=0; j<5; j++) linea(x+12,base-7*j,x+ancho-12,base-7*j,"#82654d");
+    ctx.font = (mini ? "21px" : "30px") + " serif";
+    ctx.fillText(i ? "𝄢" : "𝄞", x+12,base-13);
+    for (let j=1; j<4; j++) linea(x+margen+j*escala,base-28,x+margen+j*escala,base,"#ad906e");
+  }
+  if (t >= inicio && t < fin) {
+    const posicion = x+margen+(t-inicio)*escala;
+    ctx.fillStyle = "#ac5a3522"; ctx.fillRect(posicion-3,39,6,133);
+    linea(posicion,39,posicion,172,"#a14d32");
+  }
+  for (const [inicioNota, finNota, pitch] of datos.notas) {
+    if (inicioNota >= fin) break;
+    if (inicioNota < inicio || pitch < 0) continue;
+    const grado = Math.floor(pitch / 12)*7 + grados[pitch % 12];
+    const aguda = pitch >= 60;
+    const base = pautas[aguda ? 0 : 1];
+    const pasos = grado - (aguda ? 37 : 25);
+    const posicion = x+margen+(inicioNota-inicio)*escala;
+    const altura = base - Math.max(-7,Math.min(13,pasos))*3.5;
+    const activa = inicioNota <= t && t < finNota;
+    const color = activa ? "#9b3e25" : tinta;
+    if (pasos < 0 || pasos > 8) {
+      for (let j=-2; j>=Math.max(-6,pasos); j-=2) linea(posicion-6,base-j*3.5,posicion+6,base-j*3.5,color);
+      for (let j=10; j<=Math.min(12,pasos); j+=2) linea(posicion-6,base-j*3.5,posicion+6,base-j*3.5,color);
+    }
+    if (sostenidos.includes(pitch % 12)) {
+      ctx.font = "12px Georgia"; ctx.fillStyle = color; ctx.fillText("♯",posicion-11,altura);
+    }
+    ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(posicion,altura,4.1,2.6,-.25,0,2*Math.PI); ctx.fill();
+    const alta = pasos >= 4;
+    linea(posicion+(alta?-3:3),altura,posicion+(alta?-3:3),altura+(alta?15:-15),color);
+  }
+}
+const piano = document.querySelector("#piano");
+const teclasCtx = piano.getContext("2d");
+const posicionesTeclas = [];
+let blancas = 0;
+for (let nota = 21; nota <= 108; nota++) {
+  const negra = sostenidos.includes(nota % 12);
+  posicionesTeclas[nota] = {nota, negra, centro: blancas + (negra ? 0 : .5)};
+  if (!negra) blancas++;
+}
+const manos = [{punto: 0, nota: 48}, {punto: 0, nota: 72}];
+let ultimoTiempoPiano = -1;
+
+function dibujarMano(mano, indice, notas, anchoTecla, yTecla, altoTecla, alto, salto) {
+  const c = teclasCtx;
+  const derecha = indice === 1;
+  const centro = notas.length
+    ? notas.reduce((suma, nota) => suma + posicionesTeclas[nota].centro, 0) / notas.length
+    : posicionesTeclas[mano.nota].centro;
+  const objetivo = centro * anchoTecla;
+  mano.punto = salto || !mano.punto ? objetivo : mano.punto + (objetivo - mano.punto) * .3;
+  const escala = Math.min(1.15, Math.max(.61, anchoTecla / 12));
+  const palmaX = mano.punto;
+  const palmaY = yTecla + altoTecla + 8 * escala;
+  const anchoPalma = 17 * escala;
+  const hombroX = palmaX + (derecha ? 22 : -22) * escala;
+
+  const tela = c.createLinearGradient(hombroX - 22, 0, hombroX + 22, 0);
+  tela.addColorStop(0, "#111218"); tela.addColorStop(.49, "#43414a"); tela.addColorStop(1, "#141217");
+  c.fillStyle = tela; c.beginPath();
+  c.moveTo(palmaX - anchoPalma + 1, palmaY + 12);
+  c.lineTo(palmaX + anchoPalma - 1, palmaY + 12);
+  c.lineTo(hombroX + 28 * escala, alto + 8);
+  c.lineTo(hombroX - 28 * escala, alto + 8); c.closePath(); c.fill();
+
+  c.fillStyle = "#f3e6d5";
+  c.beginPath(); c.roundRect(palmaX - anchoPalma, palmaY + 9, anchoPalma * 2, 11 * escala, 3); c.fill();
+  c.fillStyle = "#9e773c"; c.beginPath();
+  c.arc(palmaX + (derecha ? -1 : 1) * anchoPalma * .66, palmaY + 14, 2 * escala, 0, Math.PI * 2); c.fill();
+
+  const alcance = notas.slice(0, 5);
+  const dedos = new Array(5).fill(null);
+  // Reparte las notas activas del grave al agudo entre los dedos disponibles.
+  for (const nota of alcance) {
+    const ideal = Math.round((posicionesTeclas[nota].centro * anchoTecla - palmaX) / (8 * escala)) + 2;
+    const lugares = dedos.map((valor, i) => valor === null ? i : -1).filter(i => i >= 0);
+    lugares.sort((i, j) => Math.abs(i - ideal) - Math.abs(j - ideal));
+    dedos[lugares[0]] = nota;
+  }
+  const piel = c.createLinearGradient(palmaX - anchoPalma, palmaY - 16, palmaX + anchoPalma, palmaY + 14);
+  piel.addColorStop(0, "#ad7253"); piel.addColorStop(.44, "#ebbc94"); piel.addColorStop(.77, "#f4cba5"); piel.addColorStop(1, "#b87e5c");
+  for (let i = 0; i < 5; i++) {
+    const tecla = posicionesTeclas[dedos[i]];
+    const nudilloX = palmaX + (i - 2) * 7.1 * escala;
+    const pulgar = i === (derecha ? 0 : 4);
+    const puntaX = tecla ? tecla.centro * anchoTecla : nudilloX + (i - 2) * 2.7 * escala;
+    const puntaY = tecla ? yTecla + altoTecla * (tecla.negra ? .48 : .74)
+      : palmaY - (pulgar ? 24 : 32 - Math.abs(i-2) * 3) * escala;
+    c.lineCap = "round";
+    c.beginPath(); c.moveTo(nudilloX, palmaY - (pulgar ? 0 : 8) * escala);
+    c.quadraticCurveTo(nudilloX + (puntaX - nudilloX) * .46, puntaY + 9 * escala, puntaX, puntaY);
+    c.strokeStyle = "#79513f"; c.lineWidth = (pulgar ? 10 : 8) * escala; c.stroke();
+    c.strokeStyle = piel; c.lineWidth -= 1.5; c.stroke();
+    c.fillStyle = "#f6d0b3"; c.beginPath();
+    c.ellipse(puntaX, puntaY + 1, 2 * escala, 3 * escala, 0, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = piel; c.beginPath(); c.ellipse(palmaX, palmaY, anchoPalma, 15 * escala, 0, 0, Math.PI * 2); c.fill();
+  c.lineCap = "butt";
+}
+
+function dibujarPiano(t, salto) {
+  const c = teclasCtx;
+  const ancho = piano.clientWidth;
+  const alto = piano.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  if (!ancho || !alto) return;
+  if (piano.width !== Math.round(ancho * dpr) || piano.height !== Math.round(alto * dpr)) {
+    piano.width = Math.round(ancho * dpr);
+    piano.height = Math.round(alto * dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const anchoTecla = ancho / blancas;
+  const yTecla = alto * .59;
+  const altoTecla = alto * .24;
+  const caida = yTecla / 2.7;
+  const colores = ["#65b6a6", "#e3a968"];
+  const activas = new Set();
+  const proximas = [null, null];
+  const fondos = c.createLinearGradient(0, 0, 0, alto);
+  fondos.addColorStop(0, "#221713"); fondos.addColorStop(.59, "#3b271d"); fondos.addColorStop(1, "#17131a");
+  c.fillStyle = fondos; c.fillRect(0, 0, ancho, alto);
+  for (const tecla of posicionesTeclas) {
+    if (!tecla) continue;
+    c.fillStyle = tecla.negra ? "#07040432" : "#dcb18a12";
+    c.fillRect((tecla.centro - .5) * anchoTecla, 0, tecla.negra ? anchoTecla * .5 : 1, yTecla);
+  }
+
+  for (const [ataque, fin, nota] of datos.notas) {
+    if (ataque > t + 2.7) break;
+    const tecla = posicionesTeclas[nota];
+    if (!tecla || fin <= t) continue;
+    if (ataque <= t) activas.add(nota);
+    else if (ataque <= t + .16) {
+      const indice = nota < 60 ? 0 : 1;
+      proximas[indice] ??= nota;
+    }
+    const abajo = yTecla - Math.max(0, ataque - t) * caida;
+    const arriba = Math.max(0, yTecla - (fin - t) * caida);
+    const grosor = anchoTecla * (tecla.negra ? .58 : .82);
+    c.fillStyle = colores[nota < 60 ? 0 : 1];
+    c.globalAlpha = ataque <= t ? 1 : .74;
+    c.beginPath(); c.roundRect(tecla.centro * anchoTecla - grosor / 2, arriba,
+      grosor, Math.max(2, abajo - arriba), 2); c.fill();
+  }
+  c.globalAlpha = 1;
+  c.fillStyle = "#cb915f"; c.fillRect(0, yTecla - 2, ancho, 3);
+  for (const negra of [false, true]) {
+    for (const tecla of posicionesTeclas) {
+      if (!tecla || tecla.negra !== negra) continue;
+      const x = tecla.centro * anchoTecla;
+      const w = anchoTecla * (negra ? .6 : 1);
+      const h = altoTecla * (negra ? .59 : 1);
+      const activa = activas.has(tecla.nota);
+      const luz = colores[tecla.nota < 60 ? 0 : 1];
+      const grad = c.createLinearGradient(0, yTecla, 0, yTecla + h);
+      grad.addColorStop(0, activa ? luz : negra ? "#474048" : "#fffae9");
+      grad.addColorStop(1, activa ? (negra ? "#9a664d" : "#d5b18b") : negra ? "#18151c" : "#cabb9e");
+      c.fillStyle = grad;
+      const bajada = activa ? 2 : 0;
+      c.fillRect(x - w / 2, yTecla + bajada, Math.max(1, w - .65), h - 3 + bajada);
+      c.fillStyle = negra ? "#1a1316" : "#91826c"; c.fillRect(x - w/2, yTecla + h - 3 + bajada, w - .65, 3);
+    }
+  }
+  const pulsadas = [...activas].sort((a,b) => a-b);
+  for (const [indice, mano] of manos.entries()) {
+    const notas = pulsadas.filter(nota => (nota < 60 ? 0 : 1) === indice);
+    if (notas.length) mano.nota = notas[Math.floor(notas.length / 2)];
+    else if (proximas[indice] !== null) mano.nota = proximas[indice];
+    dibujarMano(mano, indice, notas, anchoTecla, yTecla, altoTecla, alto, salto);
+  }
+}
+let ultimoEstado = "";
+let paginaAnterior;
+const movimientoReducido = matchMedia("(prefers-reduced-motion: reduce)");
+function actualizar() {
+  const t = audio.currentTime || 0;
+  const ancho = canvas.clientWidth;
+  const alto = canvas.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  const estado = [t, ancho, alto, dpr, audio.paused].join("/");
+  if (estado === ultimoEstado) return;
+  ultimoEstado = estado;
+  if (canvas.width !== Math.round(ancho*dpr) || canvas.height !== Math.round(alto*dpr)) {
+    canvas.width = Math.round(ancho*dpr); canvas.height = Math.round(alto*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const pagina = Math.floor(Math.min(t,Math.max(0,datos.duracion-.01)) / (2 * segundosPagina)) * 2;
+  dibujarPagina(0,ancho/2,alto,pagina,t);
+  dibujarPagina(ancho/2,ancho/2,alto,pagina+1,t);
+  if (!movimientoReducido.matches) {
+    if (paginaAnterior !== undefined && paginaAnterior !== pagina) {
+      canvas.animate([{opacity:.55},{opacity:1}], {duration:220});
+    }
+    disco.style.transform = "rotate(" + (t * 200) + "deg)";
+  }
+  const duracionDisco = Number.isFinite(audio.duration) ? audio.duration : datos.duracion;
+  const avanceDisco = duracionDisco > 0 ? Math.min(t / duracionDisco, 1) : 0;
+  brazo.style.transform = "rotate(" + (120 + 18.5 * avanceDisco) + "deg)";
+  dibujarPiano(t, ultimoTiempoPiano < 0 || Math.abs(t - ultimoTiempoPiano) > .35);
+  ultimoTiempoPiano = t;
+  paginaAnterior = pagina;
+  buscar.value = t;
+  if (!audio.error) tiempo.textContent = reloj(t) + " / " + reloj(datos.duracion);
+}
+const nombreMidi = document.querySelector("#nombre-midi");
+const descargarMidi = document.querySelector("#descargar-midi");
+const guardar = document.querySelector("#guardar");
+guardar.onsubmit = evento => {
+  evento.preventDefault();
+  if (guardar.hidden) return;
+  const nombre = nombreMidi.value.trim().replace(/\.midi?$/i, "")
+    .replace(/[<>:"/\\|?*]/g, "-").replace(/[. ]+$/g, "");
+  if (!nombre) {
+    nombreMidi.setCustomValidity("Escribe un nombre para el MIDI.");
+    nombreMidi.reportValidity();
+    return;
+  }
+  const enlace = document.createElement("a");
+  enlace.href = "data:audio/midi;base64," + datos.midi;
+  enlace.download = nombre + ".mid";
+  enlace.click();
+};
+nombreMidi.oninput = () => nombreMidi.setCustomValidity("");
+
+const formulario = document.querySelector("#controles");
+const preparar = document.querySelector("#preparar");
+const timbre = document.querySelector("#instrumento");
+const aviso = document.querySelector("#aviso");
+let sonidoBasico = false;
+const origen = document.querySelector("#origen");
+const bibliotecaPanel = document.querySelector("#biblioteca");
+const composicionPanel = document.querySelector("#composicion");
+const color = document.querySelector("#color");
+
+function actualizarGuardado() {
+  const disponible = datos.fuente === origen.value && Boolean(datos.midi);
+  guardar.hidden = nombreMidi.disabled = descargarMidi.disabled = !disponible;
+}
+
+origen.onchange = () => {
+  const desdeCero = origen.value === "Generar desde cero";
+  bibliotecaPanel.hidden = bibliotecaPanel.disabled = desdeCero;
+  composicionPanel.hidden = composicionPanel.disabled = !desdeCero;
+  document.querySelector("#titulo-panel").textContent = desdeCero ? "Composición" : "Biblioteca";
+  preparar.textContent = desdeCero ? "Generar pieza" : "Preparar fragmento";
+  actualizarGuardado();
+};
+
+document.querySelector("#tono").oninput = e => {
+  document.querySelector("#tono-valor").textContent = e.target.value;
+};
+document.querySelector("#velocidad").oninput = e => {
+  document.querySelector("#velocidad-valor").textContent = Number(e.target.value).toFixed(2) + "×";
+};
+
+async function prepararAudio(evento) {
+  evento?.preventDefault();
+  preparar.disabled = true;
+  audio.pause();
+  aviso.textContent = "Preparando audio…";
+  try {
+    const ajustes = new URLSearchParams(new FormData(formulario));
+    ajustes.set("instrumento", (composicionPanel.disabled ? timbre : color).value);
+    const respuesta = await fetch("/fragmento?" + ajustes);
+    const fragmento = await respuesta.json();
+    if (!respuesta.ok) throw new Error(fragmento.error);
+    datos = fragmento;
+    nombreMidi.value = datos.nombre_midi ?? "";
+    nombreMidi.setCustomValidity("");
+    actualizarGuardado();
+    document.querySelector("#titulo").textContent = datos.titulo;
+    document.querySelector("#fuente").textContent = datos.fuente;
+    document.querySelector("#ajustes").textContent = datos.ajustes;
+    audio.src = datos.audio;
+    buscar.max = datos.duracion;
+    ultimoEstado = "";
+    paginaAnterior = undefined;
+    manos[0].nota = 48;
+    manos[1].nota = 72;
+    ultimoTiempoPiano = -1;
+    boton.disabled = false;
+    aviso.textContent = sonidoBasico ? "Síntesis básica. FluidSynth no está disponible." : "";
+    actualizar();
+  } catch (error) {
+    aviso.textContent = error.message;
+  } finally {
+    preparar.disabled = false;
+  }
+}
+formulario.onsubmit = prepararAudio;
+
+async function cargarBiblioteca() {
+  try {
+    const respuesta = await fetch("/biblioteca");
+    if (!respuesta.ok) throw new Error("No se pudo cargar la biblioteca.");
+    const biblioteca = await respuesta.json();
+    const artistas = document.querySelector("#artista");
+    const obras = document.querySelector("#obra");
+    const porArtista = new Map();
+    const etiqueta = texto => texto.replaceAll("_", " ").replace(/^./u, letra => letra.toUpperCase());
+
+    for (const archivo of biblioteca.obras) {
+      const separador = archivo.indexOf("-");
+      const artista = separador > 0 ? archivo.slice(0, separador) : "";
+      const obra = artista ? archivo.slice(separador + 1) : archivo;
+      if (!porArtista.has(artista)) porArtista.set(artista, []);
+      porArtista.get(artista).push(new Option(etiqueta(obra), archivo));
+    }
+    artistas.replaceChildren(...Array.from(
+      porArtista.keys(), artista => new Option(artista ? etiqueta(artista) : "Sin artista", artista)
+    ));
+    artistas.onchange = () => obras.replaceChildren(...porArtista.get(artistas.value));
+    artistas.onchange();
+    const fuentes = document.querySelector("#origen");
+    for (const fuente of biblioteca.fuentes) fuentes.add(new Option(fuente, fuente));
+    for (const [id, nombre] of biblioteca.timbres) {
+      timbre.add(new Option(nombre, id));
+      if (id !== -1) color.add(new Option(nombre, id));
+    }
+    color.value = "0";
+    timbre.disabled = color.disabled = sonidoBasico = !biblioteca.timbres_disponibles;
+    await prepararAudio();
+  } catch (error) {
+    aviso.textContent = error.message;
+  }
+}
+cargarBiblioteca();
+actualizar();
+setInterval(actualizar, 45);
+</script>
+</html>
