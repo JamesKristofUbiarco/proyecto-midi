@@ -2,6 +2,14 @@
   <img src="docs/atril.svg" width="420" alt="Atril">
 </p>
 
+[![Versión v0.1.0](https://img.shields.io/badge/Versi%C3%B3n-v0.1.0-795034?style=flat-square)](https://github.com/JamesKristofUbiarco/proyecto-midi/releases/tag/v0.1.0)
+[![Licencia MIT](https://img.shields.io/github/license/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Licencia)](LICENSE)
+[![Estrellas en GitHub](https://img.shields.io/github/stars/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Estrellas&logo=github)](https://github.com/JamesKristofUbiarco/proyecto-midi/stargazers)
+[![Último commit](https://img.shields.io/github/last-commit/JamesKristofUbiarco/proyecto-midi/main?style=flat-square&label=%C3%9Altimo%20commit)](https://github.com/JamesKristofUbiarco/proyecto-midi/commits/main/)
+[![Commits del último mes](https://img.shields.io/github/commit-activity/m/JamesKristofUbiarco/proyecto-midi/main?style=flat-square&label=Commits%2Fmes)](https://github.com/JamesKristofUbiarco/proyecto-midi/activity)
+[![Colaboradores](https://img.shields.io/github/contributors/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Colaboradores)](https://github.com/JamesKristofUbiarco/proyecto-midi/graphs/contributors)
+[![Descargar ZIP](https://img.shields.io/badge/Descargar-ZIP-795034?style=flat-square)](https://github.com/JamesKristofUbiarco/proyecto-midi/archive/refs/heads/main.zip)
+
 # Atril
 
 Atril es un reproductor y generador de música para el navegador. Puedes escuchar una obra de la biblioteca, aislar su pista de piano, pedirle al modelo que la continúe o crear una pieza desde cero. Un archivo MIDI funciona como una partitura digital: indica qué notas tocar, cuándo y con qué instrumento.
@@ -9,14 +17,6 @@ Atril es un reproductor y generador de música para el navegador. Puedes escucha
 La partitura, la aguja del tocadiscos y el piano animado siguen el audio. Las piezas generadas se pueden guardar como archivos MIDI con el nombre que elijas.
 
 ![Atril reproduciendo una sonata de Beethoven. Se ven el cuaderno de partituras, el tocadiscos y las manos sobre el piano virtual.](docs/atril-en-uso.jpg)
-
-[![Versión publicada](https://img.shields.io/github/v/release/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Versi%C3%B3n)](https://github.com/JamesKristofUbiarco/proyecto-midi/releases)
-[![Licencia MIT](https://img.shields.io/github/license/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Licencia)](LICENSE)
-[![Estrellas en GitHub](https://img.shields.io/github/stars/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Estrellas&logo=github)](https://github.com/JamesKristofUbiarco/proyecto-midi/stargazers)
-[![Último commit](https://img.shields.io/github/last-commit/JamesKristofUbiarco/proyecto-midi/main?style=flat-square&label=%C3%9Altimo%20commit)](https://github.com/JamesKristofUbiarco/proyecto-midi/commits/main/)
-[![Commits del último mes](https://img.shields.io/github/commit-activity/m/JamesKristofUbiarco/proyecto-midi/main?style=flat-square&label=Commits%2Fmes)](https://github.com/JamesKristofUbiarco/proyecto-midi/activity)
-[![Colaboradores](https://img.shields.io/github/contributors/JamesKristofUbiarco/proyecto-midi?style=flat-square&label=Colaboradores)](https://github.com/JamesKristofUbiarco/proyecto-midi/graphs/contributors)
-[![Descargar ZIP](https://img.shields.io/badge/Descargar-ZIP-795034?style=flat-square)](https://github.com/JamesKristofUbiarco/proyecto-midi/archive/refs/heads/main.zip)
 
 ## Inicio rápido
 
